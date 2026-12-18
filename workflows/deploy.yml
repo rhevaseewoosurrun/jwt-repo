@@ -1,0 +1,38 @@
+name: Salesforce CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Salesforce CLI
+        run: npm install --global @salesforce/cli
+
+      - name: Authorize Target Org
+        env:
+          KEY_DATA: ${{ secrets.SF_PRIVATE_KEY }}
+        run: |
+          printf "%s" "$KEY_DATA" > key.pem
+          sf org login jwt \
+            --client-id ${{ secrets.SF_CLIENT_ID }} \
+            --jwt-key-file key.pem \
+            --username ${{ secrets.SF_USERNAME }} \
+            --instance-url ${{ secrets.SF_INSTANCE_URL }} \
+            --set-default
+          rm -f key.pem
+
+      - name: Validate Pull Request (Dry Run)
+        if: github.event_name == 'pull_request'
+        run: sf project deploy start --source-dir force-app --dry-run
+
+      - name: Deploy to Target Org on Merge
+        if: github.event_name == 'push'
+        run: sf project deploy start --source-dir force-app
