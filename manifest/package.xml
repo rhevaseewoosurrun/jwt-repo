@@ -8,7 +8,14 @@
         <members>HelloWorld</members>
         <members>AccountService</members>
         <members>AccountServiceTest</members>
+        <members>OpportunityTriggerHandler</members>
+        <members>OpportunityTriggerHandlerTest</members>
         <name>ApexClass</name>
+    </types>
+
+    <types>
+        <members>OpportunityTrigger</members>
+        <name>ApexTrigger</name>
     </types>
 
     <types>
