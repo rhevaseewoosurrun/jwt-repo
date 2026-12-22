@@ -1,0 +1,35 @@
+name: Apex Validation
+# Triggers automatically whenever you push to a branch or open/update a PR
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  run-apex-tests: # <-- THIS IS YOUR STATUS CHECK NAME
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Salesforce CLI
+        run: npm install @salesforce/cli --global
+
+      - name: Authenticate to Salesforce
+        env:
+          KEY_DATA: ${{ secrets.SF_PRIVATE_KEY }}
+        run: |
+          printf "%s" "$KEY_DATA" > key.pem
+          sf org login jwt \
+            --client-id ${{ secrets.SF_CLIENT_ID }} \
+            --jwt-key-file key.pem \
+            --username ${{ secrets.SF_USERNAME }} \
+            --instance-url ${{ secrets.SF_INSTANCE_URL }} \
+            --alias target-org \
+            --set-default
+          rm -f key.pem
+
+      - name: Validate & Run Apex Tests
+        run: sf project deploy start --source-dir force-app --dry-run --test-level RunLocalTests --target-org target-org --wait 30
